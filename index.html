@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIVASH ACCOUNTING ASSITANT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172b45}
+header{background:#102747;color:white;padding:22px;text-align:center}
+header h2{margin:0}
+header p{margin:6px;color:#cbd5e1;font-size:13px}
+main{max-width:900px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 12px #0000000b}
+input,select{width:100%;padding:13px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{border:0;background:#1757a6;color:white;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:bold;margin:4px}
+button:hover{background:#103d79}
+.secondary{background:#e8eef7;color:#17375e}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.tile{background:#f5f8fc;border:1px solid #e2e8f0;padding:22px;border-radius:12px;cursor:pointer}
+.tile:hover{border-color:#1757a6}
+.tile h3{margin:0 0 8px}
+.hidden{display:none}
+.result{background:#edf7f0;padding:14px;border-radius:9px;margin-top:12px;line-height:1.8}
+small{color:#64748b}
+label{font-weight:bold;font-size:14px}
+footer{text-align:center;padding:20px;color:#64748b}
+</style>
+</head>
+<body>
+<header>
+<h2>NIVASH ACCOUNTING ASSITANT</h2>
+<p>PRIVATE JOBS &amp; FREE ACCOUNTING TOOLS</p>
+</header>
+
+<main>
+<section id="login" class="card">
+<h2>Welcome! Login</h2>
+<p>Enter your name and mobile number.</p>
+<label>Full Name</label>
+<input id="username" placeholder="Enter your name">
+<label>Mobile Number</label>
+<input id="mobile" type="tel" maxlength="10" placeholder="10-digit mobile number">
+<button onclick="login()">LOGIN</button>
+<p><small>Demo login only. Production accounts require secure server authentication.</small></p>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="card">
+<h2 id="welcome">Welcome</h2>
+<p>Choose your accounting tool below.</p>
+<div class="grid">
+<div class="tile" onclick="show('pdf')"><h3>📄 PDF Converter</h3><small>Rename and download PDF</small></div>
+<div class="tile" onclick="show('imagepdf')"><h3>🖼 Image to PDF</h3><small>Convert images into PDF</small></div>
+<div class="tile" onclick="show('tds')"><h3>🧮 TDS Calculator</h3><small>Tax Year 2026–27</small></div>
+<div class="tile" onclick="show('scanner')"><h3>📷 Image Scanner</h3><small>Extract text from images</small></div>
+</div>
+</div>
+<button class="secondary" onclick="logout()">LOGOUT</button>
+</section>
+
+<section id="pdf" class="card hidden">
+<button class="secondary" onclick="home()">← Dashboard</button>
+<h2>PDF Rename &amp; Download</h2>
+<label>Upload PDF</label>
+<input id="pdfFile" type="file" accept="application/pdf">
+<label>New File Name</label>
+<input id="pdfName" placeholder="Enter new PDF name">
+<button onclick="renamePDF()">DOWNLOAD PDF</button>
+<p id="pdfStatus"></p>
+</section>
+
+<section id="imagepdf" class="card hidden">
+<button class="secondary" onclick="home()">← Dashboard</button>
+<h2>Image to PDF Converter</h2>
+<label>Upload Images</label>
+<input id="images" type="file" accept="image/*" multiple>
+<label>PDF File Name</label>
+<input id="imageName" placeholder="My Document">
+<button onclick="makePDF()">CONVERT &amp; DOWNLOAD</button>
+<p id="imageStatus"></p>
+</section>
+
+<section id="tds" class="card hidden">
+<button class="secondary" onclick="home()">← Dashboard</button>
+<h2>TDS Calculator – Tax Year 2026–27</h2>
+<p><small>Select the payment category. Rates and thresholds below are indicative for resident payees and common cases.</small></p>
+<label>Payment Type</label>
+<select id="category">
+<option value="contract">Contractor payment – 1% / 2%</option>
+<option value="professional">Professional services – 10%</option>
+<option value="technical">Technical services – 2%</option>
+<option value="commission">Commission / Brokerage – 2%</option>
+<option value="rentbuilding">Rent – Building / Land – 10%</option>
+<option value="rentplant">Rent – Plant / Machinery – 2%</option>
+<option value="interest">Interest – 10%</option>
+<option value="dividend">Dividend – 10%</option>
+</select>
+<label>Payee Type</label>
+<select id="payee">
+<option value="individual">Individual / HUF</option>
+<option value="other">Other person</option>
+</select>
+<label>Total Payment Amount (₹)</label>
+<input id="amount" type="number" min="0" placeholder="Enter amount">
+<label>Previous payments in this tax year (₹)</label>
+<input id="previous" type="number" min="0" value="0">
+<label>Payment date</label>
+<input id="paymentDate" type="date" value="2026-12-12">
+<button onclick="calculateTDS()">CALCULATE TDS</button>
+<div id="tdsResult" class="result hidden"></div>
+<p><small>Illustrative calculator, not a substitute for checking the applicable law, payee status, PAN, lower deduction certificates, surcharge, cess and transaction-specific conditions.</small></p>
+</section>
+
+<section id="scanner" class="card hidden">
+<button class="secondary" onclick="home()">← Dashboard</button>
+<h2>Image Text Scanner (OCR)</h2>
+<label>Upload bill, invoice or document image</label>
+<input id="scanFile" type="file" accept="image/*">
+<button onclick="scanImage()">SCAN IMAGE</button>
+<p id="scanStatus"></p>
+<textarea id="scanText" rows="10" style="width:100%;padding:12px" placeholder="Extracted text will appear here"></textarea>
+<button onclick="copyText()">COPY TEXT</button>
+</section>
+</main>
+<footer>© 2026 NIVASH ACCOUNTING ASSITANT</footer>
+
+<script>
+function login(){
+ const n=document.getElementById('username').value.trim();
+ const m=document.getElementById('mobile').value.trim();
+ if(!n){alert('Enter your name');return}
+ if(!/^[6-9][0-9]{9}$/.test(m)){alert('Enter a valid 10-digit Indian mobile number');return}
+ localStorage.setItem('nivashUser',n);
+ localStorage.setItem('nivashMobile',m);
+ start();
+}
+function start(){
+ const n=localStorage.getItem('nivashUser');
+ if(n){
+ document.getElementById('login').classList.add('hidden');
+ document.getElementById('dashboard').classList.remove('hidden');
+ document.getElementById('welcome').textContent='Welcome, '+n;
+ }
+}
+function logout(){
+ localStorage.removeItem('nivashUser');
+ localStorage.removeItem('nivashMobile');
+ location.reload();
+}
+function hideAll(){
+ ['login','dashboard','pdf','imagepdf','tds','scanner'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+}
+function show(id){
+ if(!localStorage.getItem('nivashUser'))return;
+ hideAll();document.getElementById(id).classList.remove('hidden');
+}
+function home(){
+ hideAll();document.getElementById('dashboard').classList.remove('hidden');
+}
+async function renamePDF(){
+ try{
+ const f=document.getElementById('pdfFile').files[0];
+ let name=document.getElementById('pdfName').value.trim();
+ if(!f||f.type!=='application/pdf'){alert('Choose a PDF file');return}
+ if(!name){alert('Enter a new file name');return}
+ const bytes=await f.arrayBuffer();
+ const pdf=await PDFLib.PDFDocument.load(bytes);
+ const output=await pdf.save();
+ download(new Blob([output],{type:'application/pdf'}),safeName(name)+'.pdf');
+ document.getElementById('pdfStatus').textContent='PDF downloaded successfully.';
+ }catch(e){alert('Unable to read this PDF. It may be password protected or damaged.')}
+}
+async function makePDF(){
+ const files=[...document.getElementById('images').files];
+ let name=document.getElementById('imageName').value.trim();
+ if(!files.length){alert('Select images');return}
+ if(!name){alert('Enter PDF file name');return}
+ try{
+ const {jsPDF}=window.jspdf;
+ const pdf=new jsPDF();
+ for(let i=0;i<files.length;i++){
+  if(i)pdf.addPage();
+  const data=await readData(files[i]);
+  const img=new Image();
+  await new Promise((resolve,reject)=>{
+   img.onload=resolve;img.onerror=reject;img.src=data;
+  });
+  const w=pdf.internal.pageSize.getWidth()-20;
+  const h=pdf.internal.pageSize.getHeight()-20;
+  const scale=Math.min(w/img.width,h/img.height);
+  const iw=img.width*scale,ih=img.height*scale;
+  pdf.addImage(data,'JPEG',(w-iw)/2+10,(h-ih)/2+10,iw,ih);
+ }
+ pdf.save(safeName(name)+'.pdf');
+ document.getElementById('imageStatus').textContent='PDF created.';
+ }catch(e){alert('Image conversion failed.')}
+}
+function readData(file){
+ return new Promise((resolve,reject)=>{
+ const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);
+ });
+}
+function safeName(n){return n.replace(/[\\/:*?"<>|]/g,'_').replace(/\.pdf$/i,'')}
+const tdsRules={
+ contract:{rate:1,otherRate:2,threshold:30000,annual:100000,section:'393(1), Table 6(i)'},
+ professional:{rate:10,threshold:50000,section:'393(1), Table 6(iii)'},
+ technical:{rate:2,threshold:50000,section:'393(1), Table 6(iii)'},
+ commission:{rate:2,threshold:20000,section:'393(1), Table 1(ii)'},
+ rentbuilding:{rate:10,threshold:50000,section:'393(1), Table 2'},
+ rentplant:{rate:2,threshold:50000,section:'393(1), Table 2'},
+ interest:{rate:10,threshold:50000,seniorThreshold:100000,section:'393(1), Table 5'},
+ dividend:{rate:10,threshold:10000,section:'393(1), Table 7'}
+};
+function calculateTDS(){
+ const cat=document.getElementById('category').value;
+ const amount=Number(document.getElementById('amount').value);
+ const previous=Number(document.getElementById('previous').value)||0;
+ const payee=document.getElementById('payee').value;
+ const r=tdsRules[cat];
+ if(!Number.isFinite(amount)||amount<=0){alert('Enter a valid payment amount');return}
+ let rate=r.rate;
+ if(cat==='contract'&&payee==='other')rate=r.otherRate;
+ let threshold=r.threshold;
+ let total=amount+previous;
+ let applicable=total>threshold;
+ if(cat==='contract') applicable=amount>r.threshold||total>r.annual;
+ const taxable=applicable?amount:0;
+ const tax=taxable*rate/100;
+ const result=document.getElementById('tdsResult');
+ result.classList.remove('hidden');
+ result.innerHTML=
+ '<b>TDS Calculation Result</b><br>'+
+ 'Applicable section: '+r.section+'<br>'+
+ 'TDS rate: '+rate+'%<br>'+
+ 'Current payment: ₹'+amount.toLocaleString('en-IN')+'<br>'+
+ 'Previous payments: ₹'+previous.toLocaleString('en-IN')+'<br>'+
+ 'TDS amount: ₹'+tax.toLocaleString('en-IN',{maximumFractionDigits:2})+'<br>'+
+ 'Net payable: ₹'+(amount-tax).toLocaleString('en-IN',{maximumFractionDigits:2})+
+ '<br><small>'+(applicable?'Threshold crossed (subject to applicable conditions).':'Threshold not crossed based on entered details.')+'</small>';
+}
+async function scanImage(){
+ const f=document.getElementById('scanFile').files[0];
+ if(!f){alert('Choose an image');return}
+ const status=document.getElementById('scanStatus');
+ status.textContent='Scanning image. Please wait...';
+ try{
+ const result=await Tesseract.recognize(f,'eng');
+ document.getElementById('scanText').value=result.data.text;
+ status.textContent='Scan completed.';
+ }catch(e){status.textContent='Scanning failed. Please try another image.'}
+}
+function copyText(){
+ const t=document.getElementById('scanText');
+ t.select();document.execCommand('copy');alert('Text copied');
+}
+function download(blob,name){
+ const a=document.createElement('a');
+ const url=URL.createObjectURL(blob);
+ a.href=url;a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+start();
+</script>
+</body>
+</html>
